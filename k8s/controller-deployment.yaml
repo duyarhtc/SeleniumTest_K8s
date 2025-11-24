@@ -1,0 +1,22 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: test-controller
+spec:
+  replicas: 1 #node count area  NODE_COUNT
+  selector:
+    matchLabels:
+      app: test-controller
+  template:
+    metadata:
+      labels:
+        app: test-controller
+    spec:
+      containers:
+        - name: controller
+          image: 235831/insider-test-controller-amd64:1.0 # if you want macos system you can use only 235831/insider-test-controller:1.0
+          imagePullPolicy: Always
+          env:
+            - name: SELENIUM_HUB_URL
+              value: "http://chrome-node:4444/wd/hub" # Node pod DNS adı
+

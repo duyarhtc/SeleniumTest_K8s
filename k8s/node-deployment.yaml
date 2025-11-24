@@ -1,0 +1,20 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: chrome-node
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: chrome-node
+  template:
+    metadata:
+      labels:
+        app: chrome-node
+    spec:
+      containers:
+        - name: chrome
+          image: selenium/standalone-chrome:latest # macbook-m1 selenium/standalone-chromium:latest for local minikube test
+          ports:
+            - containerPort: 4444
+
