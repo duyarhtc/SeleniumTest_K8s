@@ -50,11 +50,12 @@ insider_test/
     ├── test_home.py
     └── test_qajob.py
 ```
+---
 ## Local Deployment with Minikube
 
 To test the project locally using Minikube, follow these steps:
 
-Stop and delete any existing Minikube cluster (optional, if one is already running):
+1) Stop and delete any existing Minikube cluster (optional, if one is already running):
 
 ```bash
   minikube stop
@@ -62,12 +63,12 @@ Stop and delete any existing Minikube cluster (optional, if one is already runni
 ```
 
 
-Start Minikube using Docker driver:
+2) Start Minikube using Docker driver:
 ```bash
 minikube start --driver=docker
 ```
 
-Load local Docker images into Minikube:
+3) Load local Docker images into Minikube:
 Ensure your Insider test images (e.g., 235831/insider-test-controller or 235831/insider-test-controller-amd64 ) are available locally and load them into Minikube:
 
 Example:
@@ -77,7 +78,7 @@ Example:
   minikube image load 235831/insider-test-controller-amd64  (for 64-bit x86 mimarisi (Intel / AMD)
 ```
 
-Deploy Kubernetes resources (Controller, Node, Service):
+4) Deploy Kubernetes resources (Controller, Node, Service):
 
 ```bash
 kubectl apply -f k8s/controller-deployment.yaml
@@ -85,18 +86,19 @@ kubectl apply -f k8s/node-deployment.yaml
 kubectl apply -f k8s/service.yaml
 ```
 
-Run tests locally via the controller pod:
+5) Run tests locally via the controller pod:
 
 ```bash
 python3 run_tests.py
 ```
 
-
-## AWS EKS Deployment with EC2
+---
+## AWS EKS Deployment
 
 This section explains how to deploy and manage the Kubernetes-based Selenium test automation system on AWS EKS using an EC2 instance. A free-tier **t2.micro** instance is sufficient for testing.
 
----
+<img width="1435" height="623" alt="ec2 terminal" src="https://github.com/user-attachments/assets/ac738263-a0c4-4cb4-ade4-cb8e806d7f12" />
+
 
 ### 1. Install Required Tools
 
@@ -153,40 +155,52 @@ This updates your kubeconfig and allows kubectl to manage your EKS cluster.
 You should see your nodes listed as Ready.
 
 ### 4. Deploy Your Kubernetes Resources
-  From the project root on EC2
+  - From the project root on EC2
 ```bash
 kubectl apply -f k8s/controller-deployment.yaml
 kubectl apply -f k8s/node-deployment.yaml
 kubectl apply -f k8s/service.yaml
 ```
 
-  Check pod status
+  - Check pod status
 
 ```bash
 kubectl get pods
 kubectl get pods -o wide
 ```
+<img width="1437" height="633" alt="Screenshot 2025-11-24 at 14 41 25" src="https://github.com/user-attachments/assets/324a9994-f441-4f4d-a62a-e7c1030ca7e2" />
 
-Ensure both test-controller and chrome-node pods are Running.
+- Ensure both test-controller and chrome-node pods are Running.
+
+**Note: If pods remain in Pending state due to insufficient resources in EKS, you can scale your node group using eksctl:**
+
+```bash
+eksctl scale nodegroup \
+  --cluster=insider-testops \
+  --name=ng-1ce2302a \
+  --nodes=4 \
+  --region=us-east-1
+```
+<img width="1440" height="637" alt="Screenshot 2025-11-24 at 13 35 49" src="https://github.com/user-attachments/assets/2880862f-cada-4ff5-a0aa-09d13cd297b3" />
 
 ### 5. Monitor and Debug Pods
-  View logs
+  - View logs
 ```bash
 kubectl logs <pod-name>
 ```
 
-  Access a pod container
+  - Access a pod container
 ```bash
 kubectl exec -it <pod-name> -- /bin/bash
 ```
 
-  Describe pod for detailed status and events
+  - Describe pod for detailed status and events
 ```bash
 kubectl describe pod <pod-name>
 ```
 
 ### 6. Run Tests on EC2
-  From the project root
+  - From the project root
 ```bash
 python3 run_tests.py
 ```
@@ -194,11 +208,39 @@ python3 run_tests.py
 
 The script will:
 
-Deploy the Kubernetes resources (if not already deployed)
+- Deploy the Kubernetes resources (if not already deployed)
 
-Wait until chrome-node and test-controller pods are ready
+- Wait until chrome-node and test-controller pods are ready
 
-Execute Selenium tests inside the test-controller pod
+- Execute Selenium tests inside the test-controller pod
 
 ### 7. Cleanup
+After testing, clean up resources to avoid unnecessary AWS charges:
 
+1. Delete EKS Cluster
+  - Go to AWS Management Console → EKS → Clusters
+  - Select your cluster (e.g., insider-testops)
+  - Click Delete and confirm
+
+2. Delete Node Groups (if any)
+- In the cluster page, go to Compute → Node Groups
+- Delete all node groups before deleting the cluster
+  <img width="1432" height="658" alt="ec2" src="https://github.com/user-attachments/assets/09d4008f-1657-4b50-8d73-b91bc217f706" />
+
+
+3. Terminate EC2 Instances
+- Go to EC2 → Instances
+- Select test instances and click Actions → Instance state → Terminate
+  <img width="1437" height="709" alt="eks" src="https://github.com/user-attachments/assets/19fd34aa-5b88-4c59-b2c6-0c18e599f3e4" />
+
+
+4. (Optional) Remove VPCs and Security Groups
+- Go to VPC Dashboard → Your VPCs
+- Delete VPCs, subnets, route tables, and security groups created for testing
+
+5. Verify Cleanup
+- Ensure no clusters remain in EKS → Clusters
+- Ensure all test instances are terminated in EC2 → Instances
+- Ensure test networks are removed in VPC Dashboard
+
+**Keeping your AWS environment clean avoids unexpected charges and allows redeploying the project without conflicts.**
